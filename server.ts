@@ -1,184 +1,104 @@
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
-import { GoogleGenAI, Type } from '@google/genai';
 import dotenv from 'dotenv';
 
 dotenv.config();
 
 const app = express();
-app.use(express.json({ limit: '10mb' }));
+// Accept both text/plain (CORS-safe iPhone Safari format) and application/json
+app.use(express.text({ type: ['text/plain', 'text/*'], limit: '5mb' }));
+app.use(express.json({ limit: '5mb' }));
 
-const GAS_BASE_URL = 'https://script.google.com/macros/s/AKfycbxLZh3AEON1wweJc3jBWjjWOTPltAmGIgVqRtFCqX9kmzz7JEeMoilTMG8u9X3RiU8_/exec';
+const TLC_GAS_URL =
+  process.env.TLC_GAS_URL ||
+  'https://script.google.com/macros/s/AKfycbxv27LN55uQg2ehxIf_4jN9rHdQganq8nKZz0OabGEhrfigkB2bfJb6FXMhnfqcWBw/exec';
 
-// Initialize Gemini client if API key is present
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY || 'dummy_key',
-  httpOptions: {
-    headers: {
-      'User-Agent': 'aistudio-build',
-    },
-  },
-});
+const TLC_API_KEY = process.env.TLC_API_KEY || 'TLC_Pune_2026_Secret!';
 
-// Proxy GET endpoint for Google Apps Script (Rule 1: ALL data reads including Login use GET with ?tabName=...)
+// GET proxy for TLC Master Sheet (Schema v2)
 app.get('/api/gas', async (req, res) => {
-  let targetUrl = '';
   try {
-    const tabName = (req.query.tabName as string) || '';
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries(req.query)) {
-      if (typeof value === 'string') {
+      if (typeof value === 'string' && value !== '') {
         params.set(key, value);
       }
     }
-    if (!params.has('tabName') && tabName) {
-      params.set('tabName', tabName);
+    if (!params.get('api_key')) {
+      params.set('api_key', TLC_API_KEY);
     }
-    const queryString = params.toString();
-    targetUrl = `${GAS_BASE_URL}${queryString ? '?' + queryString : ''}`;
-    console.log('GET exact URL called to GAS:', targetUrl);
 
-    const response = await fetch(targetUrl, {
+    const targetUrl = `${TLC_GAS_URL}?${params.toString()}`;
+    const upstream = await fetch(targetUrl, {
       method: 'GET',
+      redirect: 'follow',
     });
 
-    const text = await response.text();
-    let data;
+    const text = await upstream.text();
+    let parsed: unknown;
     try {
-      data = JSON.parse(text);
+      parsed = JSON.parse(text);
     } catch {
-      data = { status: 'success', raw: text };
+      return res.status(502).json({
+        ok: false,
+        error: 'Google Apps Script returned a non-JSON response',
+      });
     }
 
-    res.json({ ...data, _urlCalled: targetUrl });
-  } catch (error: any) {
-    console.error('GAS GET Error:', error.message);
-    res.status(500).json({
-      status: 'error',
-      message: error.message,
-      _urlCalled: targetUrl || GAS_BASE_URL,
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(upstream.status).json(parsed);
+  } catch (err: any) {
+    console.error('TLC GAS GET Error:', err?.message);
+    return res.status(500).json({
+      ok: false,
+      error: err?.message || 'Unable to reach TLC Master Sheet API',
     });
   }
 });
 
-// Proxy POST endpoint for Google Apps Script (Rule 2: UPSERT / DELETE appends ?tabName=... and includes tabName in JSON body)
+// POST proxy for TLC Master Sheet (Schema v2) — sends Content-Type: text/plain;charset=utf-8
 app.post('/api/gas', async (req, res) => {
-  let targetUrl = '';
   try {
-    const payload = req.body || {};
-    const tabName = payload.tabName || req.query.tabName || '';
-    
-    const params = new URLSearchParams();
-    if (tabName) {
-      params.set('tabName', tabName);
-    }
-    if (payload.action) {
-      params.set('action', payload.action);
+    let bodyObj: Record<string, any> = {};
+    if (typeof req.body === 'string') {
+      bodyObj = JSON.parse(req.body);
+    } else if (req.body && typeof req.body === 'object') {
+      bodyObj = { ...req.body };
     }
 
-    const queryString = params.toString();
-    targetUrl = `${GAS_BASE_URL}${queryString ? '?' + queryString : ''}`;
-    console.log('POST exact URL called to GAS:', targetUrl, 'Payload:', payload);
+    if (!bodyObj.api_key) {
+      bodyObj.api_key = TLC_API_KEY;
+    }
 
-    const response = await fetch(targetUrl, {
+    const upstream = await fetch(TLC_GAS_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'text/plain;charset=utf-8',
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(bodyObj),
+      redirect: 'follow',
     });
 
-    const text = await response.text();
-    let data;
+    const text = await upstream.text();
+    let parsed: unknown;
     try {
-      data = JSON.parse(text);
+      parsed = JSON.parse(text);
     } catch {
-      data = { status: 'success', raw: text };
+      return res.status(502).json({
+        ok: false,
+        error: 'Google Apps Script returned a non-JSON response',
+      });
     }
 
-    res.json({ ...data, _urlCalled: targetUrl });
-  } catch (error: any) {
-    console.error('GAS POST Error:', error.message);
-    res.status(500).json({
-      status: 'error',
-      message: error.message,
-      _urlCalled: targetUrl || `${GAS_BASE_URL}?tabName=${encodeURIComponent(req.body?.tabName || '')}`,
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(upstream.status).json(parsed);
+  } catch (err: any) {
+    console.error('TLC GAS POST Error:', err?.message);
+    return res.status(500).json({
+      ok: false,
+      error: err?.message || 'Unable to post to TLC Master Sheet API',
     });
-  }
-});
-
-// AI WhatsApp Parser endpoint
-app.post('/api/parse-wa', async (req, res) => {
-  try {
-    const { message } = req.body;
-    if (!message) {
-      return res.status(400).json({ error: 'Message is required' });
-    }
-
-    const prompt = `You are an expert real estate AI assistant for "The Leasing Company" (TLC).
-Analyze the following broker WhatsApp message(s).
-The message might contain one or multiple properties (commercial/residential), client requirements, or follow-up notes.
-Clean up shorthand notations (e.g., UF = Unfurnished, SF = Semi-Furnished, FF = Fully-Furnished, K = Thousand, Lac = 100,000, Cr = 10,000,000, Carpet/Built-up area).
-
-Classify each extracted item into one of these categories:
-- "Commercial Inventory"
-- "Residential Inventory"
-- "CRM Requirement"
-- "Follow-Up"
-
-Return a JSON array of items following this schema:
-[
-  {
-    "category": "Commercial Inventory" | "Residential Inventory" | "CRM Requirement" | "Follow-Up",
-    "title": "Short descriptive title",
-    "location": "Locality / Area",
-    "propertyType": "Office Space / Retail / Apartment / Villa etc.",
-    "bhkOrConfig": "e.g., 3 BHK or 2500 sq.ft",
-    "furnishing": "Fully-Furnished / Semi-Furnished / Unfurnished",
-    "budgetOrPrice": "e.g., ₹1.5 Lacs/mo or ₹2.5 Cr",
-    "contactPerson": "Broker or client name if mentioned",
-    "phone": "Phone number if mentioned",
-    "notes": "Detailed cleaned notes and broker comments"
-  }
-]
-
-WhatsApp Message to parse:
-"""
-${message}
-"""`;
-
-    const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
-      contents: prompt,
-      config: {
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.ARRAY,
-          items: {
-            type: Type.OBJECT,
-            properties: {
-              category: { type: Type.STRING },
-              title: { type: Type.STRING },
-              location: { type: Type.STRING },
-              propertyType: { type: Type.STRING },
-              bhkOrConfig: { type: Type.STRING },
-              furnishing: { type: Type.STRING },
-              budgetOrPrice: { type: Type.STRING },
-              contactPerson: { type: Type.STRING },
-              phone: { type: Type.STRING },
-              notes: { type: Type.STRING },
-            },
-          },
-        },
-      },
-    });
-
-    const parsedData = JSON.parse(response.text || '[]');
-    res.json({ success: true, items: parsedData });
-  } catch (error: any) {
-    console.error('WA Parser Error:', error.message);
-    res.status(500).json({ success: false, error: error.message });
   }
 });
 
@@ -199,7 +119,7 @@ async function startServer() {
 
   const PORT = Number(process.env.PORT) || 3000;
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Server running on http://localhost:${PORT}`);
+    console.log(`TLC Schema v2 Server running on http://localhost:${PORT}`);
   });
 }
 

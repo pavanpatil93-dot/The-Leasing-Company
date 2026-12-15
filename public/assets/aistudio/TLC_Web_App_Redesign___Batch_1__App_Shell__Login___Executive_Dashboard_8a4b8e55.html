@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TLC Web App Redesign — Batch 1: App Shell, Login &amp; Executive Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Utilitarian · Web App Visual Spec · Batch 1: Login + Mobile PWA Shell + Desktop Dashboard · Space Grotesk + Plus Jakarta Sans + IBM Plex Mono · Crisp White (#FFFFFF) + Executive Energy (#E96932 / #B03F0E) · 0px radius */
+:root {
+  --paper: #FFFFFF;
+  --ink: #121619;
+  --ink2: #2D353C;
+  --mute: #4A5560;
+  --hair: #D9DFE6;
+  --accent: #E96932;
+  --accent-text: #B03F0E;
+  --accent-2: #0F766E;
+  --accent-2-text: #0B5852;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+  padding: 68px clamp(24px, 10.4vw, 112px) 92px;
+  -webkit-font-smoothing: antialiased;
+}
+h1 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: clamp(34px, 4.2vw, 52px);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  margin: 0 0 16px;
+  text-wrap: balance;
+}
+.deck {
+  font-size: 18px;
+  color: var(--ink2);
+  max-width: 68ch;
+  margin: 0 0 36px;
+}
+.roadmap {
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--hair);
+  padding: 18px 0;
+  margin-bottom: 56px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+@media (max-width: 860px) {
+  .roadmap { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.b-num {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  color: var(--accent-text);
+  font-weight: 500;
+}
+.b-name {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-top: 2px;
+}
+.b-desc {
+  font-size: 13px;
+  color: var(--mute);
+  margin-top: 2px;
+}
+.sec {
+  margin-top: 64px;
+  padding-top: 28px;
+  border-top: 1px solid var(--hair);
+}
+h2 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: clamp(24px, 2.5vw, 30px);
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  margin: 0 0 14px;
+  text-wrap: balance;
+}
+p {
+  margin: 0 0 16px;
+  max-width: 68ch;
+  color: var(--ink2);
+}
+figure { margin: 28px 0 0; }
+.fig-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 12px;
+}
+figcaption {
+  font-size: 13px;
+  color: var(--mute);
+  margin-top: 12px;
+}
+</style>
+</head>
+<body>
+
+<h1>TLC Web App Redesign — Batch 1: Login, PWA Shell &amp; Executive Dashboard</h1>
+<p class="deck">First of four visual design batches for The Leasing Company PWA (iPhone Safari, Android Chrome, and Desktop), aligned with your TLC Master sheet and Executive Energy palette.</p>
+
+<div class="roadmap">
+  <div>
+    <div class="b-num">BATCH 1 (CURRENT)</div>
+    <div class="b-name">Shell, Login &amp; Dashboard</div>
+    <div class="b-desc">Sign-in, navigation, KPIs, Zone counts, Pre-Leased top picks</div>
+  </div>
+  <div>
+    <div class="b-num">BATCH 2 (NEXT)</div>
+    <div class="b-name">Inventory &amp; WA Share</div>
+    <div class="b-desc">5 tabs, Location/Micro-Market, 13 templates, 690-Broker Share</div>
+  </div>
+  <div>
+    <div class="b-num">BATCH 3</div>
+    <div class="b-name">CRM, Match &amp; AI Parser</div>
+    <div class="b-desc">Resi/Comm CRM, Match Engine, safe WA draft extraction</div>
+  </div>
+  <div>
+    <div class="b-num">BATCH 4</div>
+    <div class="b-name">Brokers, Projects &amp; Ops</div>
+    <div class="b-desc">Brokers, Vendors, 937 Projects, Daily POA/EOD</div>
+  </div>
+</div>
+
+<!-- SCREEN 1 & 2: LOGIN + MOBILE PWA DASHBOARD -->
+<section class="sec">
+  <h2>Mobile PWA screens keep one-handed navigation and live sync status always in reach</h2>
+  <p>On iPhone Safari and Android Chrome, the app opens with a clean role-aware sign-in card and lands on a fast, scannable Executive Dashboard with a 5-tab bottom bar and a floating Quick Add button.</p>
+
+  <figure>
+    <div class="fig-title">Employee Sign-In and Mobile PWA Executive Dashboard wireframes</div>
+    <svg viewBox="0 0 740 760" width="100%" role="img" aria-label="Employee Sign-In and Mobile PWA Executive Dashboard wireframes">
+      <defs>
+        <style>
+          .ph-bg { fill: #F8F7F4; stroke: #121619; stroke-width: 2; }
+          .card { fill: #FFFFFF; stroke: #D9DFE6; stroke-width: 1; }
+          .dark-hdr { fill: #121619; }
+          .nav-bar { fill: #FFFFFF; stroke: #D9DFE6; stroke-width: 1.2; }
+          .btn-pri { fill: #E96932; }
+          .btn-sec { fill: #FFFFFF; stroke: #CBD5E1; stroke-width: 1.2; }
+          .pill-teal { fill: #E6F4F1; stroke: #0F766E; stroke-width: 1; }
+          .pill-ora { fill: #FFF1EB; stroke: #E96932; stroke-width: 1; }
+          .pill-off { fill: #ECEFF3; stroke: #D9DFE6; stroke-width: 1; }
+          .fld { fill: #FFFFFF; stroke: #CBD5E1; stroke-width: 1; }
+          .t-title { font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 700; fill: #121619; }
+          .t-w-lg { font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; fill: #FFFFFF; }
+          .t-w { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; font-weight: 700; fill: #FFFFFF; }
+          .t-sub { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; fill: #4A5560; }
+          .t-lbl { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; font-weight: 600; fill: #121619; }
+          .t-val { font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700; fill: #121619; }
+          .t-ora { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; font-weight: 700; fill: #B03F0E; }
+          .t-teal { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; font-weight: 600; fill: #0B5852; }
+        </style>
+      </defs>
+
+      <!-- MOBILE 1: LOGIN SCREEN -->
+      <g transform="translate(20, 10)">
+        <text x="165" y="18" text-anchor="middle" class="t-title">1. Employee Sign-In (PWA)</text>
+        <rect x="0" y="30" width="330" height="710" rx="24" class="ph-bg"/>
+
+        <!-- Brand Mark -->
+        <rect x="125" y="96" width="80" height="44" rx="10" class="dark-hdr"/>
+        <text x="165" y="124" text-anchor="middle" class="t-w-lg">TLC</text>
+        <text x="165" y="166" text-anchor="middle" class="t-title">THE LEASING COMPANY</text>
+        <text x="165" y="186" text-anchor="middle" class="t-sub">Ascend Commercial • Aurea Living</text>
+
+        <!-- Login Card -->
+        <rect x="20" y="216" width="290" height="310" rx="16" class="card"/>
+        <text x="38" y="246" class="t-title">Employee Sign In</text>
+        <text x="38" y="266" class="t-sub">Synced with Team &amp; Users tab</text>
+
+        <rect x="38" y="286" width="254" height="48" rx="8" class="fld"/>
+        <text x="50" y="304" class="t-sub">Login ID or Mobile</text>
+        <text x="50" y="323" class="t-lbl">Ayush / 9325945825</text>
+
+        <rect x="38" y="346" width="254" height="48" rx="8" class="fld"/>
+        <text x="50" y="364" class="t-sub">Password</text>
+        <text x="50" y="383" class="t-lbl">••••••••••</text>
+
+        <rect x="38" y="414" width="254" height="46" rx="10" class="btn-pri"/>
+        <text x="165" y="442" text-anchor="middle" class="t-w">Sign In to Workspace</text>
+
+        <rect x="38" y="476" width="254" height="32" rx="8" class="pill-teal"/>
+        <text x="165" y="496" text-anchor="middle" class="t-teal">Connected: TLC Master sheet</text>
+
+        <!-- Client Catalog Link -->
+        <text x="165" y="564" text-anchor="middle" class="t-sub">Client-safe catalog links open without login</text>
+        <text x="165" y="584" text-anchor="middle" class="t-ora">?client=1&amp;ids=... (4-Digit PIN Optional)</text>
+      </g>
+
+      <!-- MOBILE 2: MOBILE PWA DASHBOARD -->
+      <g transform="translate(390, 10)">
+        <text x="165" y="18" text-anchor="middle" class="t-title">2. Mobile PWA Dashboard</text>
+        <rect x="0" y="30" width="330" height="710" rx="24" class="ph-bg"/>
+
+        <!-- Top App Bar -->
+        <rect x="0" y="30" width="330" height="66" rx="0" class="dark-hdr"/>
+        <text x="18" y="58" class="t-w-lg">TLC Workspace</text>
+        <text x="18" y="78" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#CBD5E1">Pawan Patil • Super Admin</text>
+        <rect x="234" y="48" width="80" height="26" rx="13" fill="#0F766E"/>
+        <text x="274" y="65" text-anchor="middle" class="t-w">Synced</text>
+
+        <!-- 2x2 KPI Strip -->
+        <rect x="14" y="110" width="146" height="72" rx="12" class="card"/>
+        <text x="26" y="132" class="t-sub">Available Units</text>
+        <text x="26" y="162" class="t-val">385</text>
+        <text x="74" y="162" class="t-teal">Live</text>
+
+        <rect x="170" y="110" width="146" height="72" rx="12" class="card"/>
+        <text x="182" y="132" class="t-sub">Active CRM Leads</text>
+        <text x="182" y="162" class="t-val">1,408</text>
+        <text x="246" y="162" class="t-ora">11 Hot</text>
+
+        <!-- Quick Actions Row -->
+        <rect x="14" y="194" width="96" height="36" rx="8" class="btn-pri"/>
+        <text x="62" y="216" text-anchor="middle" class="t-w">+ Add Unit</text>
+        <rect x="117" y="194" width="96" height="36" rx="8" class="btn-sec"/>
+        <text x="165" y="216" text-anchor="middle" class="t-lbl">AI Parse</text>
+        <rect x="220" y="194" width="96" height="36" rx="8" class="btn-sec"/>
+        <text x="268" y="216" text-anchor="middle" class="t-lbl">POA / EOD</text>
+
+        <!-- Zone Breakdown Card -->
+        <rect x="14" y="242" width="302" height="176" rx="12" class="card"/>
+        <text x="26" y="266" class="t-lbl">Inventory by Pune Zone</text>
+        <text x="26" y="294" class="t-sub">East Pune (Kharadi / VN / KP)</text>
+        <text x="302" y="294" text-anchor="end" class="t-lbl">350</text>
+        <rect x="26" y="302" width="276" height="6" rx="3" fill="#ECEFF3"/>
+        <rect x="26" y="302" width="248" height="6" rx="3" fill="#E96932"/>
+
+        <text x="26" y="328" class="t-sub">West Pune (Baner / Wakad)</text>
+        <text x="302" y="328" text-anchor="end" class="t-lbl">22</text>
+        <rect x="26" y="336" width="276" height="6" rx="3" fill="#ECEFF3"/>
+        <rect x="26" y="336" width="34" height="6" rx="3" fill="#0F766E"/>
+
+        <text x="26" y="362" class="t-sub">South / Central / PCMC</text>
+        <text x="302" y="362" text-anchor="end" class="t-lbl">13</text>
+        <rect x="26" y="370" width="276" height="6" rx="3" fill="#ECEFF3"/>
+        <rect x="26" y="370" width="20" height="6" rx="3" fill="#4A5560"/>
+
+        <text x="26" y="402" class="t-ora">Tap any zone to filter Inventory -&gt;</text>
+
+        <!-- Top Pre-Leased Card -->
+        <rect x="14" y="430" width="302" height="168" rx="12" class="card"/>
+        <text x="26" y="454" class="t-lbl">Top Pre-Leased Opportunities</text>
+        <rect x="24" y="468" width="282" height="54" rx="8" class="pill-off"/>
+        <text x="34" y="490" class="t-lbl">Gera Imperium Alpha • 518</text>
+        <text x="294" y="490" text-anchor="end" class="t-teal">ROI 6.2%</text>
+        <text x="34" y="510" class="t-sub">Kharadi • 563 Sq.Ft • 1.25 Cr</text>
+
+        <rect x="24" y="530" width="282" height="54" rx="8" class="pill-off"/>
+        <text x="34" y="552" class="t-lbl">Nyati Enthral • Office</text>
+        <text x="294" y="552" text-anchor="end" class="t-teal">ROI 6.8%</text>
+        <text x="34" y="572" class="t-sub">Kharadi • 694 Sq.Ft • 1.25 Cr</text>
+
+        <!-- 5-Tab Bottom Nav -->
+        <rect x="0" y="660" width="330" height="80" rx="0" class="nav-bar"/>
+        <text x="33" y="694" text-anchor="middle" class="t-ora">Home</text>
+        <text x="99" y="694" text-anchor="middle" class="t-sub">Inventory</text>
+        <text x="165" y="694" text-anchor="middle" class="t-sub">CRM</text>
+        <text x="231" y="694" text-anchor="middle" class="t-sub">Brokers</text>
+        <text x="297" y="694" text-anchor="middle" class="t-sub">More</text>
+        <rect x="115" y="724" width="100" height="4" rx="2" fill="#94A3B8"/>
+      </g>
+    </svg>
+    <figcaption>Batch 1 mobile wireframes: Employee Sign-In (left) and Executive Dashboard with 5-tab PWA navigation (right).</figcaption>
+  </figure>
+</section>
+
+<!-- SECTION 2: DESKTOP RESPONSIVE SHELL -->
+<section class="sec">
+  <h2>Desktop view expands into a left-sidebar workspace for fast sheet-style scanning</h2>
+  <p>On laptop and office monitors, the same PWA adapts into a persistent left sidebar plus a multi-column dashboard showing Zone inventory, RM Leaderboard, and instant Global Search without horizontal scrolling.</p>
+
+  <figure>
+    <div class="fig-title">Desktop / Tablet responsive shell for the Executive Dashboard</div>
+    <svg viewBox="0 0 1040 580" width="100%" role="img" aria-label="Desktop responsive dashboard wireframe with left sidebar and RM leaderboard">
+      <defs>
+        <style>
+          .d-bg { fill: #F8F7F4; stroke: #121619; stroke-width: 2; }
+          .d-side { fill: #121619; }
+          .d-card { fill: #FFFFFF; stroke: #D9DFE6; stroke-width: 1; }
+          .d-top { fill: #FFFFFF; stroke: #D9DFE6; stroke-width: 1; }
+        </style>
+      </defs>
+
+      <rect x="10" y="10" width="1020" height="560" rx="14" class="d-bg"/>
+      <!-- Sidebar -->
+      <rect x="10" y="10" width="210" height="560" rx="14" class="d-side"/>
+      <text x="30" y="48" class="t-w-lg">TLC-1 OS</text>
+      <text x="30" y="68" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#94A3B8">Ascend &amp; Aurea</text>
+
+      <rect x="22" y="96" width="186" height="36" rx="8" fill="#E96932"/>
+      <text x="36" y="119" class="t-w">Executive Dashboard</text>
+      <text x="36" y="160" font-family="Plus Jakarta Sans, sans-serif" font-size="13" fill="#E2E8F0">Inventory (5 Tabs)</text>
+      <text x="36" y="196" font-family="Plus Jakarta Sans, sans-serif" font-size="13" fill="#E2E8F0">Match Engine</text>
+      <text x="36" y="232" font-family="Plus Jakarta Sans, sans-serif" font-size="13" fill="#E2E8F0">CRM (Resi &amp; Comm)</text>
+      <text x="36" y="268" font-family="Plus Jakarta Sans, sans-serif" font-size="13" fill="#E2E8F0">Brokers (690) &amp; Vendors</text>
+      <text x="36" y="304" font-family="Plus Jakarta Sans, sans-serif" font-size="13" fill="#E2E8F0">Projects (937)</text>
+      <text x="36" y="340" font-family="Plus Jakarta Sans, sans-serif" font-size="13" fill="#E2E8F0">WA AI Parser</text>
+      <text x="36" y="376" font-family="Plus Jakarta Sans, sans-serif" font-size="13" fill="#E2E8F0">Daily POA / EOD</text>
+      <text x="36" y="542" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#94A3B8">Pawan Patil • Sign Out</text>
+
+      <!-- Top Bar -->
+      <rect x="220" y="10" width="810" height="64" rx="0" class="d-top"/>
+      <rect x="242" y="24" width="380" height="36" rx="8" class="fld"/>
+      <text x="256" y="47" class="t-sub">Search Unit ID, Project, Location, Broker, or Phone...</text>
+      <rect x="750" y="24" width="120" height="36" rx="8" class="pill-teal"/>
+      <text x="810" y="47" text-anchor="middle" class="t-teal">Sync Sheet</text>
+      <rect x="882" y="24" width="128" height="36" rx="8" class="btn-pri"/>
+      <text x="946" y="47" text-anchor="middle" class="t-w">+ Add Property</text>
+
+      <!-- 4 KPI Cards -->
+      <rect x="242" y="92" width="180" height="82" rx="12" class="d-card"/>
+      <text x="258" y="118" class="t-sub">Commercial Lease</text>
+      <text x="258" y="152" class="t-val">0 Live</text>
+
+      <rect x="438" y="92" width="180" height="82" rx="12" class="d-card"/>
+      <text x="454" y="118" class="t-sub">Comm Resale / PL</text>
+      <text x="454" y="152" class="t-val">0 Live</text>
+
+      <rect x="634" y="92" width="180" height="82" rx="12" class="d-card"/>
+      <text x="650" y="118" class="t-sub">Residential Units</text>
+      <text x="650" y="152" class="t-val">0 Live</text>
+
+      <rect x="830" y="92" width="180" height="82" rx="12" class="d-card"/>
+      <text x="846" y="118" class="t-sub">Active Brokers</text>
+      <text x="846" y="152" class="t-val">690</text>
+
+      <!-- Left Wide: RM Performance Leaderboard -->
+      <rect x="242" y="192" width="460" height="356" rx="12" class="d-card"/>
+      <text x="262" y="222" class="t-title">RM Performance Leaderboard</text>
+      <text x="262" y="256" class="t-sub">RM Name</text>
+      <text x="460" y="256" class="t-sub">Leads</text>
+      <text x="530" y="256" class="t-sub">Calls</text>
+      <text x="605" y="256" class="t-sub">POA/EOD</text>
+      <line x1="262" y1="268" x2="682" y2="268" stroke="#D9DFE6"/>
+
+      <text x="262" y="298" class="t-lbl">Pawan Patil</text>
+      <text x="475" y="298" class="t-lbl">8</text>
+      <text x="540" y="298" class="t-sub">0</text>
+      <text x="625" y="298" class="t-sub">0</text>
+
+      <text x="262" y="334" class="t-lbl">Sagar I. Chaudhari</text>
+      <text x="475" y="334" class="t-lbl">3</text>
+      <text x="540" y="334" class="t-lbl">1</text>
+      <text x="625" y="334" class="t-teal">1</text>
+
+      <text x="262" y="370" class="t-lbl">Priya Thorat</text>
+      <text x="475" y="370" class="t-sub">0</text>
+      <text x="540" y="370" class="t-lbl">1</text>
+      <text x="625" y="370" class="t-teal">1</text>
+
+      <text x="262" y="406" class="t-lbl">Himanshu M. Chordiya</text>
+      <text x="475" y="406" class="t-sub">0</text>
+      <text x="540" y="406" class="t-sub">0</text>
+      <text x="625" y="406" class="t-sub">0</text>
+
+      <text x="262" y="442" class="t-lbl">Ayush S. Khedkar</text>
+      <text x="475" y="442" class="t-sub">0</text>
+      <text x="540" y="442" class="t-sub">0</text>
+      <text x="625" y="442" class="t-sub">0</text>
+
+      <text x="262" y="478" class="t-lbl">Parth Chavan</text>
+      <text x="475" y="478" class="t-sub">0</text>
+      <text x="540" y="478" class="t-sub">0</text>
+      <text x="625" y="478" class="t-sub">0</text>
+
+      <!-- Right: Pre-Leased + Action Queue -->
+      <rect x="720" y="192" width="290" height="356" rx="12" class="d-card"/>
+      <text x="740" y="222" class="t-title">Today's Priorities</text>
+      <rect x="740" y="242" width="250" height="58" rx="8" class="pill-ora"/>
+      <text x="754" y="266" class="t-ora">Add Clean Inventory</text>
+      <text x="754" y="286" class="t-sub">5 tabs cleared &amp; ready for 1-by-1 upload</text>
+
+      <rect x="740" y="314" width="250" height="58" rx="8" class="pill-off"/>
+      <text x="754" y="338" class="t-lbl">Pending Approvals</text>
+      <text x="754" y="358" class="t-sub">Review team submissions in Audit Log</text>
+
+      <rect x="740" y="386" width="250" height="58" rx="8" class="pill-teal"/>
+      <text x="754" y="410" class="t-teal">Pre-Leased Pitch Ready</text>
+      <text x="754" y="430" class="t-sub">Auto-ROI + 13 WA templates active</text>
+    </svg>
+    <figcaption>Desktop / tablet layout pairing the persistent left sidebar with KPI cards, RM Leaderboard, and Today's Priorities.</figcaption>
+  </figure>
+</section>
+
+</body>
+</html>

@@ -1,1 +1,30 @@
 @import "tailwindcss";
+
+@layer base {
+  :root {
+    --paper: #FFFFFF;
+    --canvas: #F8F7F4;
+    --ink: #121619;
+    --ink2: #2D353C;
+    --mute: #4A5560;
+    --hair: #D9DFE6;
+    --accent: #E96932;
+    --accent-text: #B03F0E;
+    --accent-2: #0F766E;
+    --accent-2-text: #0B5852;
+  }
+
+  body {
+    background-color: #F8F7F4;
+    color: #121619;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Space Grotesk', sans-serif;
+  }
+
+  .font-mono {
+    font-family: 'IBM Plex Mono', monospace;
+  }
+}

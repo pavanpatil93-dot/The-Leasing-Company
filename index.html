@@ -3,28 +3,42 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <title>The Leasing Company (TLC)</title>
-    <meta name="description" content="Mobile-first real estate team app for iPhone." />
-    <meta name="theme-color" content="#E96932" />
+    <title>The Leasing Company (TLC) — Pune Real Estate CRM & Inventory</title>
+    <meta name="description" content="Mobile-first iOS Web App for The Leasing Company, Ascend Commercial Solutions & Aurea Living LLP." />
+    <meta name="theme-color" content="#121619" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="TLC Leasing" />
+    <meta name="apple-mobile-web-app-title" content="TLC Pune" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-    <meta property="og:title" content="The Leasing Company" />
-    <meta property="og:description" content="Mobile-first real estate team app for iPhone." />
+    <meta property="og:title" content="The Leasing Company — Ascend Commercial & Aurea Living" />
+    <meta property="og:description" content="Mobile-first iOS Web App for Pune Real Estate CRM, Inventory & Site Visits." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="manifest" href="/manifest.json" />
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   </head>
-  <body class="bg-[#F8F7F4] text-[#121619] antialiased select-none">
+  <body class="bg-[#F8F7F4] text-[#121619] antialiased selection:bg-[#E96932] selection:text-white" style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
     <script>
+      if ('caches' in window) {
+        caches.keys().then(function(keys) {
+          keys.forEach(function(key) {
+            if (key !== 'tlc-cache-v3') {
+              caches.delete(key);
+            }
+          });
+        });
+      }
       if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/sw.js').catch(err => console.log('SW registration failed: ', err));
+        window.addEventListener('load', function() {
+          navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+            .then(function(reg) { reg.update(); })
+            .catch(function(err) { console.log('SW registration failed: ', err); });
         });
       }
     </script>

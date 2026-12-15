@@ -1,6 +1,10 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbxLZh3AEON1wweJc3jBWjjWOTPltAmGIgVqRtFCqX9kmzz7JEeMoilTMG8u9X3RiU8_/exec';
+const TLC_GAS_URL =
+  process.env.TLC_GAS_URL ||
+  'https://script.google.com/macros/s/AKfycbxv27LN55uQg2ehxIf_4jN9rHdQganq8nKZz0OabGEhrfigkB2bfJb6FXMhnfqcWBw/exec';
+
+const TLC_API_KEY = process.env.TLC_API_KEY || 'TLC_Pune_2026_Secret!';
 
 type VercelRequest = IncomingMessage & {
   query?: Record<string, string | string[] | undefined>;
@@ -34,63 +38,74 @@ async function readBody(req: VercelRequest): Promise<string> {
 export default async function handler(req: VercelRequest, res: ServerResponse) {
   if (req.method !== 'GET' && req.method !== 'POST') {
     res.setHeader('Allow', 'GET, POST');
-    return send(res, 405, { status: 'error', message: 'Method not allowed' });
+    return send(res, 405, { ok: false, error: 'Method not allowed' });
   }
 
   try {
-    const incoming = new URL(req.url || '/api/gas', 'https://localhost');
-    const params = new URLSearchParams(incoming.search);
-    // Some Vercel runtimes supply parsed query parameters separately.
-    for (const [key, value] of Object.entries(req.query || {})) {
-      if (!params.has(key) && typeof value === 'string') params.set(key, value);
-    }
+    if (req.method === 'GET') {
+      const incoming = new URL(req.url || '/api/gas', 'https://localhost');
+      const params = new URLSearchParams(incoming.search);
+      for (const [key, value] of Object.entries(req.query || {})) {
+        if (!params.has(key) && typeof value === 'string' && value !== '') {
+          params.set(key, value);
+        }
+      }
+      if (!params.get('api_key')) {
+        params.set('api_key', TLC_API_KEY);
+      }
 
-    const init: RequestInit = { method: req.method, redirect: 'follow' };
-    if (req.method === 'POST') {
-      const raw = await readBody(req);
-      let payload: unknown;
+      const upstreamUrl = `${TLC_GAS_URL}?${params.toString()}`;
+      const upstream = await fetch(upstreamUrl, {
+        method: 'GET',
+        redirect: 'follow',
+      });
+      const rawResponse = await upstream.text();
       try {
-        payload = JSON.parse(raw);
+        return send(res, upstream.status, JSON.parse(rawResponse));
       } catch {
-        return send(res, 400, { status: 'error', message: 'Invalid JSON payload' });
+        return send(res, 502, {
+          ok: false,
+          error: 'Google Apps Script returned a non-JSON response',
+        });
       }
-      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
-        return send(res, 400, { status: 'error', message: 'Expected a JSON object' });
-      }
-      const body = payload as Record<string, unknown>;
-      if (!params.has('tabName') && typeof body.tabName === 'string') {
-        params.set('tabName', body.tabName);
-      }
-      if (!params.has('action') && typeof body.action === 'string') {
-        params.set('action', body.action);
-      }
-      init.headers = { 'Content-Type': 'text/plain;charset=utf-8' };
-      init.body = JSON.stringify(body);
     }
 
-    if (!params.get('tabName')) {
-      return send(res, 400, { status: 'error', message: 'tabName is required' });
-    }
-
-    const upstreamUrl = GAS_URL + '?' + params.toString();
-    const upstream = await fetch(upstreamUrl, init);
-    const rawResponse = await upstream.text();
-    let parsed: unknown;
+    // POST handler: ensure api_key & action in body, send with Content-Type: text/plain;charset=utf-8
+    const raw = await readBody(req);
+    let payload: Record<string, any> = {};
     try {
-      parsed = JSON.parse(rawResponse);
+      payload = JSON.parse(raw);
+    } catch {
+      return send(res, 400, { ok: false, error: 'Invalid JSON payload' });
+    }
+
+    if (!payload.api_key) {
+      payload.api_key = TLC_API_KEY;
+    }
+
+    const upstream = await fetch(TLC_GAS_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8',
+      },
+      body: JSON.stringify(payload),
+      redirect: 'follow',
+    });
+
+    const rawResponse = await upstream.text();
+    try {
+      return send(res, upstream.status, JSON.parse(rawResponse));
     } catch {
       return send(res, 502, {
-        status: 'error',
-        message: 'Google Apps Script returned a non-JSON response',
-        upstreamStatus: upstream.status,
+        ok: false,
+        error: 'Google Apps Script returned a non-JSON response',
       });
     }
-    return send(res, upstream.status, parsed);
-  } catch (error) {
-    console.error('GAS proxy failed:', error);
+  } catch (error: any) {
+    console.error('TLC GAS proxy failed:', error);
     return send(res, 502, {
-      status: 'error',
-      message: 'Unable to reach Google Apps Script',
+      ok: false,
+      error: error?.message || 'Unable to reach Google Apps Script',
     });
   }
 }
